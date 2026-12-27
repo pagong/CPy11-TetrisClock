@@ -50,6 +50,7 @@ import wifi
 import socketpool
 import adafruit_ntp
 import adafruit_requests
+import tzinfo
 print("[DEBUG] All imports successful!")
 
 # Helper function to parse boolean from settings.toml string values
@@ -101,6 +102,9 @@ RGB_MATRIX_TYPE = os.getenv("RGB_MATRIX_TYPE", "Adafruit-MPS3")
 TIME_ZONE = os.getenv("TZ", "Europe/Berlin")
 POSIX_TZ = os.getenv("POSIX_TZ", "CET-1CEST,M3.5.0/2,M10.5.0/3")
 NTP_SERVER = os.getenv("NTP_SERVER", "de.pool.ntp.org")
+
+# initialize TZinfo cache
+OUR_TZ = tzinfo.TZInfo(POSIX_TZ)
 
 # Fixed display constants
 DISPLAY_WIDTH = 64
@@ -327,21 +331,8 @@ class TetrisClock:
         if retry_delay is None:
             retry_delay = TIME_SYNC_RETRY_DELAY
 
-        #TIME_URL = f"http://worldtimeapi.org/api/timezone/{self.timezone}"
-
         for attempt in range(max_retries):
             try:
-                '''
-                print(f"[DEBUG] Time sync attempt {attempt + 1}/{max_retries}...")
-                print(f"[DEBUG] Fetching time from {TIME_URL}")
-                response = self.network.fetch(TIME_URL)
-                time_data = response.json()
-                datetime_str = time_data["datetime"]
-                date_part, time_part = datetime_str.split("T")
-                year, month, day = [int(x) for x in date_part.split("-")]
-                time_part = time_part.split(".")[0]
-                hour, minute, second = [int(x) for x in time_part.split(":")]
-                '''
                 # use raw NTP functions to get UTC time
                 pool = socketpool.SocketPool(wifi.radio)
                 ntp = adafruit_ntp.NTP(pool, server=NTP_SERVER, tz_offset=0)
@@ -374,7 +365,6 @@ class TetrisClock:
             # Reconnect using the network module
             # The adafruit_matrixportal.network handles ESP32 SPI communication
             print("[DEBUG] Reconnecting to WiFi...")
-            #self.network.connect()
             wifi.radio.connect(ssid, password)
             print("[DEBUG] WiFi reconnected successfully!")
             return True
@@ -722,7 +712,8 @@ class TetrisClock:
 
     def get_current_time(self):
         """Get the current time formatted for display"""
-        current_time = time.localtime()
+        utc = time.time()
+        current_time = OUR_TZ.utc_to_local(utc)
         hour = current_time.tm_hour
         minute = current_time.tm_min
 
@@ -760,7 +751,8 @@ class TetrisClock:
         current_ampm = ""
 
         while True:
-            current_time = time.localtime()
+            utc = time.time()
+            current_time = OUR_TZ.utc_to_local(utc)
             current_second = current_time.tm_sec
             current_minute = current_time.tm_min
 
@@ -768,7 +760,7 @@ class TetrisClock:
             time_str, ampm = self.get_current_time()
 
             # Check if minute changed
-            if current_minute != last_minute or last_minute == -1:
+            if current_minute != last_minute:
                 print(f"[DEBUG] Updating display - Time: {time_str} {ampm}")
                 self.set_time(time_str, FORCE_REFRESH)
                 self.finished_animating = False
