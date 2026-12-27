@@ -99,7 +99,8 @@ DAILY_RECONNECT_MINUTE = get_int_env("DAILY_RECONNECT_MINUTE", 1)
 # string values
 RGB_MATRIX_TYPE = os.getenv("RGB_MATRIX_TYPE", "Adafruit-MPS3")
 TIME_ZONE = os.getenv("TZ", "Europe/Berlin")
-POSIX_TZ = os.getenv("POSIX_TZ", "Europe/Berlin")
+POSIX_TZ = os.getenv("POSIX_TZ", "CET-1CEST,M3.5.0/2,M10.5.0/3")
+NTP_SERVER = os.getenv("NTP_SERVER", "de.pool.ntp.org")
 
 # Fixed display constants
 DISPLAY_WIDTH = 64
@@ -111,6 +112,7 @@ print(f"[DEBUG]   RGB_MATRIX_TYPE: {RGB_MATRIX_TYPE}")
 print(f"[DEBUG]   TWELVE_HOUR_FORMAT: {TWELVE_HOUR_FORMAT}")
 print(f"[DEBUG]   FORCE_REFRESH: {FORCE_REFRESH}")
 print(f"[DEBUG]   BRIGHTNESS: {BRIGHTNESS}")
+print(f"[DEBUG]   NTP_SERVER: {NTP_SERVER}")
 print(f"[DEBUG]   TIME_SYNC_RETRIES: {TIME_SYNC_RETRIES}")
 print(f"[DEBUG]   TIME_SYNC_RETRY_DELAY: {TIME_SYNC_RETRY_DELAY}")
 print(f"[DEBUG]   TIME_SYNC_INTERVAL: {TIME_SYNC_INTERVAL}")
@@ -325,10 +327,11 @@ class TetrisClock:
         if retry_delay is None:
             retry_delay = TIME_SYNC_RETRY_DELAY
 
-        TIME_URL = f"http://worldtimeapi.org/api/timezone/{self.timezone}"
+        #TIME_URL = f"http://worldtimeapi.org/api/timezone/{self.timezone}"
 
         for attempt in range(max_retries):
             try:
+                '''
                 print(f"[DEBUG] Time sync attempt {attempt + 1}/{max_retries}...")
                 print(f"[DEBUG] Fetching time from {TIME_URL}")
                 response = self.network.fetch(TIME_URL)
@@ -338,9 +341,13 @@ class TetrisClock:
                 year, month, day = [int(x) for x in date_part.split("-")]
                 time_part = time_part.split(".")[0]
                 hour, minute, second = [int(x) for x in time_part.split(":")]
-                r = rtc.RTC()
-                r.datetime = time.struct_time((year, month, day, hour, minute, second, 0, -1, -1))
-                print(f"[DEBUG] Time synchronized: {hour:02d}:{minute:02d}:{second:02d}")
+                '''
+                # use raw NTP functions to get UTC time
+                pool = socketpool.SocketPool(wifi.radio)
+                ntp = adafruit_ntp.NTP(pool, server=NTP_SERVER, tz_offset=0)
+                rtc.RTC().datetime = ntp.datetime
+                utc = time.localtime()
+                print(f"[DEBUG] Time synchronized: {utc.tm_hour:02d}:{utc.tm_min:02d}:{utc.tm_sec:02d}")
                 # Track when we last synced time
                 self.last_time_sync = time.monotonic()
                 return True
