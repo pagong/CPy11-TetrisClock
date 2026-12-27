@@ -255,7 +255,6 @@ class TetrisClock:
         print("[DEBUG] Initializing LED matrix...")
         try:
             self.display = hub75_rgb_e32s3.MatrixSetup(RGB_MATRIX_TYPE)
-            
             # Reduce auto-refresh to prevent flashing
             self.display.auto_refresh = False
             print("[DEBUG] LED matrix initialized successfully!")
@@ -622,23 +621,7 @@ class TetrisClock:
                     )
 
         # Draw colon
-        if display_colon:
-            colon_x = x + (TETRIS_DISTANCE_BETWEEN_DIGITS * 2 * SCALE)
-            colon_size = 2 * SCALE
-            # Upper dot
-            for dx in range(colon_size):
-                for dy in range(colon_size):
-                    px = colon_x + dx
-                    py = y + (8 * SCALE) + dy
-                    if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
-                        self.bitmap[px, py] = 3  # White
-            # Lower dot
-            for dx in range(colon_size):
-                for dy in range(colon_size):
-                    px = colon_x + dx
-                    py = y + (12 * SCALE) + dy
-                    if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
-                        self.bitmap[px, py] = 3  # White
+        self.draw_colon(x, y, display_colon)
 
         return finished_animating
 
