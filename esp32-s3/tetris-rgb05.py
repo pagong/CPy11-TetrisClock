@@ -38,18 +38,13 @@ print("[DEBUG] Importing displayio...")
 import displayio
 print("[DEBUG] Importing rtc...")
 import rtc
-'''
-print("[DEBUG] Importing Matrix from adafruit_matrixportal.matrix...")
-from adafruit_matrixportal.matrix import Matrix
-print("[DEBUG] Importing Network from adafruit_matrixportal.network...")
-from adafruit_matrixportal.network import Network
-'''
+
 print("[DEBUG] Importing Graphics stuff...")
 import displayio
 import framebufferio
 import rgbmatrix
-#from hub75_rgb_e32s3 import MatrixSetup
 import hub75_rgb_e32s3
+
 print("[DEBUG] Importing Network stuff...")
 import wifi
 import socketpool
@@ -65,7 +60,6 @@ def get_bool_env(key, default):
         return default
     return val.lower() in ("true", "1", "yes")
 
-
 def get_float_env(key, default):
     """Get a float value from settings.toml"""
     val = os.getenv(key)
@@ -75,7 +69,6 @@ def get_float_env(key, default):
         return float(val)
     except ValueError:
         return default
-
 
 def get_int_env(key, default):
     """Get an integer value from settings.toml"""
@@ -87,6 +80,12 @@ def get_int_env(key, default):
     except ValueError:
         return default
 
+def get_string_env(key, default):
+    """Get a string value from settings.toml"""
+    val = os.getenv(key)
+    if val is None:
+        return default
+    return val
 
 # Configuration - loaded from settings.toml with defaults
 TWELVE_HOUR_FORMAT = get_bool_env("TWELVE_HOUR_FORMAT", False)
@@ -97,6 +96,10 @@ TIME_SYNC_RETRY_DELAY = get_int_env("TIME_SYNC_RETRY_DELAY", 5)
 TIME_SYNC_INTERVAL = get_int_env("TIME_SYNC_INTERVAL", 900)  # Default 15 minutes (900 seconds)
 DAILY_RECONNECT_HOUR = get_int_env("DAILY_RECONNECT_HOUR", 2)
 DAILY_RECONNECT_MINUTE = get_int_env("DAILY_RECONNECT_MINUTE", 1)
+# string values
+RGB_MATRIX_TYPE = os.getenv("RGB_MATRIX_TYPE", "Adafruit-MPS3")
+TIME_ZONE = os.getenv("TZ", "Europe/Berlin")
+POSIX_TZ = os.getenv("POSIX_TZ", "Europe/Berlin")
 
 # Fixed display constants
 DISPLAY_WIDTH = 64
@@ -104,6 +107,7 @@ DISPLAY_HEIGHT = 64   # 32
 SCALE = 2  # Scale factor for blocks (2 = 2x2 pixel blocks)
 
 print(f"[DEBUG] Configuration loaded:")
+print(f"[DEBUG]   RGB_MATRIX_TYPE: {RGB_MATRIX_TYPE}")
 print(f"[DEBUG]   TWELVE_HOUR_FORMAT: {TWELVE_HOUR_FORMAT}")
 print(f"[DEBUG]   FORCE_REFRESH: {FORCE_REFRESH}")
 print(f"[DEBUG]   BRIGHTNESS: {BRIGHTNESS}")
@@ -218,16 +222,15 @@ def get_credentials():
     print("[DEBUG] Reading credentials from settings.toml...")
     ssid = os.getenv("CIRCUITPY_WIFI_SSID")
     password = os.getenv("CIRCUITPY_WIFI_PASSWORD")
-    #timezone = os.getenv("TIMEZONE", "America/New_York")
-    timezone = os.getenv("TIMEZONE", "Europe/Berlin")
 
     print(f"[DEBUG] SSID found: {'Yes' if ssid else 'No'}")
     print(f"[DEBUG] Password found: {'Yes' if password else 'No'}")
-    print(f"[DEBUG] Timezone: {timezone}")
+    print(f"[DEBUG] Timezone: {TIME_ZONE}")
+    print(f"[DEBUG] POSIX TZ: {POSIX_TZ}")
 
     if ssid and password:
         print(f"[DEBUG] Credentials loaded successfully for network: {ssid}")
-        return ssid, password, timezone
+        return ssid, password, TIME_ZONE
 
     print("=" * 40)
     print("ERROR: WiFi credentials not found!")
@@ -245,10 +248,7 @@ class TetrisClock:
         # Initialize the matrix
         print("[DEBUG] Initializing LED matrix...")
         try:
-            #self.matrix = Matrix(width=DISPLAY_WIDTH, height=DISPLAY_HEIGHT, bit_depth=2)
-            #self.display = self.matrix.display
-            
-            self.display = hub75_rgb_e32s3.MatrixSetup("SeenGreat-ES3-V1")
+            self.display = hub75_rgb_e32s3.MatrixSetup(RGB_MATRIX_TYPE)
             
             # Reduce auto-refresh to prevent flashing
             self.display.auto_refresh = False
@@ -814,7 +814,6 @@ class TetrisClock:
                 print(f"[DEBUG] Periodic time resync (every {TIME_SYNC_INTERVAL//60} minutes)...")
                 self.sync_time_with_retry(max_retries=1)
 
-            #time.sleep(0.05)
             time.sleep(0.03)
 
 # Main entry point
