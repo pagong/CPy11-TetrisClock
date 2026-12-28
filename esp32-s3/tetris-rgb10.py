@@ -108,8 +108,10 @@ OUR_TZ = tzinfo.TZInfo(POSIX_TZ)
 
 # Fixed display constants
 DISPLAY_WIDTH = 64
-DISPLAY_HEIGHT = 64   # 32
-SCALE = 2  # Scale factor for blocks (2 = 2x2 pixel blocks)
+DISPLAY_HEIGHT = 64
+BITMAP_WIDTH = 64
+BITMAP_HEIGHT = 32
+SCALE2 = 2  # Scale factor for blocks (2 = 2x2 pixel blocks)
 
 print(f"[DEBUG] Configuration loaded:")
 print(f"[DEBUG]   RGB_MATRIX_TYPE: {RGB_MATRIX_TYPE}")
@@ -264,7 +266,7 @@ class TetrisClock:
 
         # Create a bitmap for drawing
         print("[DEBUG] Creating display bitmap...")
-        self.bitmap = displayio.Bitmap(DISPLAY_WIDTH, DISPLAY_HEIGHT, len(TETRIS_COLORS))
+        self.bitmap = displayio.Bitmap(BITMAP_WIDTH, BITMAP_HEIGHT, len(TETRIS_COLORS))
 
         # Create the palette
         self.palette = displayio.Palette(len(TETRIS_COLORS))
@@ -373,20 +375,20 @@ class TetrisClock:
 
     def clear_display(self):
         """Clear the display bitmap"""
-        for x in range(DISPLAY_WIDTH):
-            for y in range(DISPLAY_HEIGHT):
+        for x in range(BITMAP_WIDTH):
+            for y in range(BITMAP_HEIGHT):
                 self.bitmap[x, y] = COLOR_BLACK
 
-    def draw_block(self, x, y, color_index, scale=SCALE):
+    def draw_block(self, x, y, color_index, scale=SCALE2):
         """Draw a scaled block at the specified position"""
         for dx in range(scale):
             for dy in range(scale):
                 px = x + dx
                 py = y + dy
-                if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
+                if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                     self.bitmap[px, py] = color_index
 
-    def draw_shape(self, blocktype, color_idx, x_pos, y_pos, num_rot, scale=SCALE):
+    def draw_shape(self, blocktype, color_idx, x_pos, y_pos, num_rot, scale=SCALE2):
         """Draw a Tetris shape at the given position with rotation"""
         # Tetris block shapes - each is a list of (dx, dy) offsets from origin
         # Blocks are drawn from bottom-left origin, Y increases upward in game coords
@@ -543,9 +545,9 @@ class TetrisClock:
         self.size_of_value = 4
 
         for pos in range(4):
-            x_offset = pos * TETRIS_DISTANCE_BETWEEN_DIGITS * SCALE
+            x_offset = pos * TETRIS_DISTANCE_BETWEEN_DIGITS * SCALE2
             if pos >= 2:
-                x_offset += 3 * SCALE  # Extra space for colon
+                x_offset += 3 * SCALE2  # Extra space for colon
 
             char = time_str[pos] if pos < len(time_str) else ' '
             number = int(char) if char.isdigit() else -1
@@ -560,7 +562,7 @@ class TetrisClock:
     def draw_numbers(self, x, y_finish, display_colon=True):
         """Draw the numbers with falling animation"""
         finished_animating = True
-        y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE)
+        y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
 
         for numpos in range(self.size_of_value):
             num = self.num_states[numpos]['num_to_draw']
@@ -598,9 +600,9 @@ class TetrisClock:
                 # Draw the falling block
                 self.draw_shape(
                     blocktype, color,
-                    x + (bx * SCALE) + state['x_shift'],
-                    y + (state['fallindex'] * SCALE) - SCALE,
-                    rotations, SCALE
+                    x + (bx * SCALE2) + state['x_shift'],
+                    y + (state['fallindex'] * SCALE2) - SCALE2,
+                    rotations, SCALE2
                 )
 
                 state['fallindex'] += 1
@@ -615,9 +617,9 @@ class TetrisClock:
                     blocktype, color, bx, y_stop, num_rot = block
                     self.draw_shape(
                         blocktype, color,
-                        x + (bx * SCALE) + state['x_shift'],
-                        y + (y_stop * SCALE) - SCALE,
-                        num_rot, SCALE
+                        x + (bx * SCALE2) + state['x_shift'],
+                        y + (y_stop * SCALE2) - SCALE2,
+                        num_rot, SCALE2
                     )
 
         # Draw colon
@@ -628,22 +630,22 @@ class TetrisClock:
     def draw_colon(self, x, y, show=True):
         """Draw or hide the colon"""
         color = 3 if show else COLOR_BLACK  # White or black
-        colon_x = x + (TETRIS_DISTANCE_BETWEEN_DIGITS * 2 * SCALE)
-        colon_size = 2 * SCALE
+        colon_x = x + (TETRIS_DISTANCE_BETWEEN_DIGITS * 2 * SCALE2)
+        colon_size = 2 * SCALE2
 
         # Upper dot
         for dx in range(colon_size):
             for dy in range(colon_size):
                 px = colon_x + dx
-                py = y + (8 * SCALE) + dy
-                if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
+                py = y + (8 * SCALE2) + dy
+                if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                     self.bitmap[px, py] = color
         # Lower dot
         for dx in range(colon_size):
             for dy in range(colon_size):
                 px = colon_x + dx
-                py = y + (12 * SCALE) + dy
-                if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
+                py = y + (12 * SCALE2) + dy
+                if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                     self.bitmap[px, py] = color
 
     def draw_ampm(self, ampm, x, y):
@@ -682,7 +684,7 @@ class TetrisClock:
         for dx, dy in first_letter:
             px = x + dx
             py = y + dy
-            if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
+            if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                 self.bitmap[px, py] = color
 
         # Draw M (offset by 4 pixels for A or 4 for P)
@@ -690,7 +692,7 @@ class TetrisClock:
         for dx, dy in letter_m:
             px = x + m_offset + dx
             py = y + dy
-            if 0 <= px < DISPLAY_WIDTH and 0 <= py < DISPLAY_HEIGHT:
+            if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                 self.bitmap[px, py] = color
 
     def get_current_time(self):
@@ -764,7 +766,7 @@ class TetrisClock:
             if current_second != last_second:
                 self.show_colon = not self.show_colon
                 if self.finished_animating:
-                    y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE)
+                    y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
                     self.draw_colon(x_pos, y, self.show_colon)
                     # Manual refresh
                     self.display.refresh()
