@@ -127,87 +127,87 @@ print(f"[DEBUG]   DAILY_RECONNECT_HOUR: {DAILY_RECONNECT_HOUR}")
 print(f"[DEBUG]   DAILY_RECONNECT_MINUTE: {DAILY_RECONNECT_MINUTE}")
 
 # Tetris block colors - matching original library
-# Color index in fall instructions: 0=Red, 1=Green, 2=Blue, 3=White, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange
-# Index 8 is Black (background) for our bitmap
+# Color index in fall instructions: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange, 8=White
+# Index 0 is Black (background) for our bitmap
 TETRIS_COLORS = [
-    0x800000,  # 0: Red (dimmed)
-    0x008000,  # 1: Green (dimmed)
-#   0x000080,  # 2: Blue (dimmed)
-    0x002080,  # 2: Blue (dimmed)
-    0x606060,  # 3: White (dimmed)
+    0x000000,  # 0: Black (background)
+    0x800000,  # 1: Red (dimmed)
+    0x008000,  # 2: Green (dimmed)
+    0x002080,  # 3: Blue (dimmed)
     0x808000,  # 4: Yellow (dimmed)
     0x008080,  # 5: Cyan (dimmed)
     0x800080,  # 6: Magenta (dimmed)
     0x804000,  # 7: Orange (dimmed)
-    0x000000,  # 8: Black (background)
+    0x606060,  # 8: White (dimmed)
 ]
 
 # Color index for background (black)
-COLOR_BLACK = 8
+COLOR_BLACK = 0
+COLOR_WHITE = 8
 
 # Fall instructions for each digit
 # Original number patterns from TetrisNumbers.h
 # Format: (blocktype, color, x_pos, y_stop, num_rot)
 # Blocktype: 0=Square, 1=L, 2=J, 3=I, 4=S, 5=Z, 6=T, 7=Corner
-# Colors: 0=Red, 1=Green, 2=Blue, 3=White, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange
+# Colors: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange, 8=White
 
 NUM_0 = [
     (2, 5, 4, 16, 0), (4, 7, 2, 16, 1), (3, 4, 0, 16, 1), (6, 6, 1, 16, 1),
-    (5, 1, 4, 14, 0), (6, 6, 0, 13, 3), (5, 1, 4, 12, 0), (5, 1, 0, 11, 0),
-    (6, 6, 4, 10, 1), (6, 6, 0, 9, 1),  (5, 1, 1, 8, 1),  (2, 5, 3, 8, 3)
+    (5, 2, 4, 14, 0), (6, 6, 0, 13, 3), (5, 2, 4, 12, 0), (5, 2, 0, 11, 0),
+    (6, 6, 4, 10, 1), (6, 6, 0, 9, 1),  (5, 2, 1, 8, 1),  (2, 5, 3, 8, 3)
 ]
 
 NUM_1 = [
     (2, 5, 4, 16, 0), (3, 4, 4, 15, 1), (3, 4, 5, 13, 3), (2, 5, 4, 11, 2),
-    (0, 0, 4, 8, 0)
+    (0, 1, 4, 8, 0)
 ]
 
 NUM_2 = [
-    (0, 0, 4, 16, 0), (3, 4, 0, 16, 1), (1, 2, 1, 16, 3), (1, 2, 1, 15, 0),
-    (3, 4, 1, 12, 2), (1, 2, 0, 12, 1), (2, 5, 3, 12, 3), (0, 0, 4, 10, 0),
-    (3, 4, 1, 8, 0),  (2, 5, 3, 8, 3),  (1, 2, 0, 8, 1)
+    (0, 1, 4, 16, 0), (3, 4, 0, 16, 1), (1, 3, 1, 16, 3), (1, 3, 1, 15, 0),
+    (3, 4, 1, 12, 2), (1, 3, 0, 12, 1), (2, 5, 3, 12, 3), (0, 1, 4, 10, 0),
+    (3, 4, 1, 8, 0),  (2, 5, 3, 8, 3),  (1, 3, 0, 8, 1)
 ]
 
 NUM_3 = [
-    (1, 2, 3, 16, 3), (2, 5, 0, 16, 1), (3, 4, 1, 15, 2), (0, 0, 4, 14, 0),
-    (3, 4, 1, 12, 2), (1, 2, 0, 12, 1), (3, 4, 5, 12, 3), (2, 5, 3, 11, 0),
-    (3, 4, 1, 8, 0),  (1, 2, 0, 8, 1),  (2, 5, 3, 8, 3)
+    (1, 3, 3, 16, 3), (2, 5, 0, 16, 1), (3, 4, 1, 15, 2), (0, 1, 4, 14, 0),
+    (3, 4, 1, 12, 2), (1, 3, 0, 12, 1), (3, 4, 5, 12, 3), (2, 5, 3, 11, 0),
+    (3, 4, 1, 8, 0),  (1, 3, 0, 8, 1),  (2, 5, 3, 8, 3)
 ]
 
 NUM_4 = [
-    (0, 0, 4, 16, 0), (0, 0, 4, 14, 0), (3, 4, 1, 12, 0), (1, 2, 0, 12, 1),
+    (0, 1, 4, 16, 0), (0, 1, 4, 14, 0), (3, 4, 1, 12, 0), (1, 3, 0, 12, 1),
     (2, 5, 0, 10, 0), (2, 5, 3, 12, 3), (3, 4, 4, 10, 3), (2, 5, 0, 9, 2),
     (3, 4, 5, 10, 1)
 ]
 
 NUM_5 = [
-    (0, 0, 0, 16, 0), (2, 5, 2, 16, 1), (2, 5, 3, 15, 0), (3, 4, 5, 16, 1),
-    (3, 4, 1, 12, 0), (1, 2, 0, 12, 1), (2, 5, 3, 12, 3), (0, 0, 0, 10, 0),
-    (3, 4, 1, 8, 2),  (1, 2, 0, 8, 1),  (2, 5, 3, 8, 3)
+    (0, 1, 0, 16, 0), (2, 5, 2, 16, 1), (2, 5, 3, 15, 0), (3, 4, 5, 16, 1),
+    (3, 4, 1, 12, 0), (1, 3, 0, 12, 1), (2, 5, 3, 12, 3), (0, 1, 0, 10, 0),
+    (3, 4, 1, 8, 2),  (1, 3, 0, 8, 1),  (2, 5, 3, 8, 3)
 ]
 
 NUM_6 = [
-    (2, 5, 0, 16, 1), (5, 1, 2, 16, 1), (6, 6, 0, 15, 3), (6, 6, 4, 16, 3),
-    (5, 1, 4, 14, 0), (3, 4, 1, 12, 2), (2, 5, 0, 13, 2), (3, 4, 2, 11, 0),
-    (0, 0, 0, 10, 0), (3, 4, 1, 8, 0),  (1, 2, 0, 8, 1),  (2, 5, 3, 8, 3)
+    (2, 5, 0, 16, 1), (5, 2, 2, 16, 1), (6, 6, 0, 15, 3), (6, 6, 4, 16, 3),
+    (5, 2, 4, 14, 0), (3, 4, 1, 12, 2), (2, 5, 0, 13, 2), (3, 4, 2, 11, 0),
+    (0, 1, 0, 10, 0), (3, 4, 1, 8, 0),  (1, 3, 0, 8, 1),  (2, 5, 3, 8, 3)
 ]
 
 NUM_7 = [
-    (0, 0, 4, 16, 0), (1, 2, 4, 14, 0), (3, 4, 5, 13, 1), (2, 5, 4, 11, 2),
-    (3, 4, 1, 8, 2),  (2, 5, 3, 8, 3),  (1, 2, 0, 8, 1)
+    (0, 1, 4, 16, 0), (1, 3, 4, 14, 0), (3, 4, 5, 13, 1), (2, 5, 4, 11, 2),
+    (3, 4, 1, 8, 2),  (2, 5, 3, 8, 3),  (1, 3, 0, 8, 1)
 ]
 
 NUM_8 = [
-    (3, 4, 1, 16, 0), (6, 6, 0, 16, 1), (3, 4, 5, 16, 1), (1, 2, 2, 15, 3),
-    (4, 7, 0, 14, 0), (1, 2, 1, 12, 3), (6, 6, 4, 13, 1), (2, 5, 0, 11, 1),
-    (4, 7, 0, 10, 0), (4, 7, 4, 11, 0), (5, 1, 0, 8, 1),  (5, 1, 2, 8, 1),
-    (1, 2, 4, 9, 2)
+    (3, 4, 1, 16, 0), (6, 6, 0, 16, 1), (3, 4, 5, 16, 1), (1, 3, 2, 15, 3),
+    (4, 7, 0, 14, 0), (1, 3, 1, 12, 3), (6, 6, 4, 13, 1), (2, 5, 0, 11, 1),
+    (4, 7, 0, 10, 0), (4, 7, 4, 11, 0), (5, 2, 0, 8, 1),  (5, 2, 2, 8, 1),
+    (1, 3, 4, 9, 2)
 ]
 
 NUM_9 = [
-    (0, 0, 0, 16, 0), (3, 4, 2, 16, 0), (1, 2, 2, 15, 3), (1, 2, 4, 15, 2),
-    (3, 4, 1, 12, 2), (3, 4, 5, 12, 3), (5, 1, 0, 12, 0), (1, 2, 2, 11, 3),
-    (5, 1, 4, 9, 0),  (6, 6, 0, 10, 1), (5, 1, 0, 8, 1),  (6, 6, 2, 8, 2)
+    (0, 1, 0, 16, 0), (3, 4, 2, 16, 0), (1, 3, 2, 15, 3), (1, 3, 4, 15, 2),
+    (3, 4, 1, 12, 2), (3, 4, 5, 12, 3), (5, 2, 0, 12, 0), (1, 3, 2, 11, 3),
+    (5, 2, 4, 9, 0),  (6, 6, 0, 10, 1), (5, 2, 0, 8, 1),  (6, 6, 2, 8, 2)
 ]
 
 NUMBERS = [NUM_0, NUM_1, NUM_2, NUM_3, NUM_4, NUM_5, NUM_6, NUM_7, NUM_8, NUM_9]
@@ -288,11 +288,13 @@ class TetrisClock:
         self.main_group.append(self.date_group)
 
         self.scnd_grid = displayio.TileGrid(self.scnd_bitmap, pixel_shader=self.palette)
-        self.scnd_group = displayio.Group(x=0, y=31)
+        self.scnd_group = displayio.Group(x=0, y=34)
         self.scnd_group.append(self.scnd_grid)
         self.main_group.append(self.scnd_group)
 
         self.display.root_group = self.main_group
+        self.clear_time_display()
+        self.clear_date_display()
         self.show_date = 0
         print("[DEBUG] Display setup complete!")
 
@@ -401,11 +403,14 @@ class TetrisClock:
             print(f"[ERROR] WiFi reconnection failed: {e}")
             return False
 
-    def clear_display(self):
+    def clear_time_display(self):
         """Clear the display bitmaps"""
         self.time_bitmap.fill(COLOR_BLACK)
-        self.date_bitmap.fill(COLOR_BLACK)
         self.scnd_bitmap.fill(COLOR_BLACK)
+
+    def clear_date_display(self):
+        """Clear the display bitmaps"""
+        self.date_bitmap.fill(COLOR_BLACK)
 
     def draw_block(self, x, y, color_index, scale=SCALE2):
         """Draw a scaled block at the specified position"""
@@ -601,7 +606,6 @@ class TetrisClock:
 
     def draw_numbers_date(self, x, y_finish):
         """Draw the numbers with falling animation"""
-        white = 3
         finished_date_animation = True
         y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE1)
 
@@ -611,7 +615,7 @@ class TetrisClock:
             if num < 0 or num > 9:
                 # draw dot
                 x_off = state['x_shift']
-                self.date_bitmap[x + x_off, y_finish - 1] = white
+                self.date_bitmap[x + x_off, y_finish - 1] = COLOR_WHITE
                 continue
 
             fall_data = NUMBERS[num]
@@ -757,7 +761,7 @@ class TetrisClock:
 
     def draw_colon(self, x, y, show=True):
         """Draw or hide the colon"""
-        color = 3 if show else COLOR_BLACK  # White or black
+        color = COLOR_WHITE if show else COLOR_BLACK  # White or black
         colon_x = x + (TETRIS_DISTANCE_BETWEEN_DIGITS * 2 * SCALE2)
         colon_size = 2 * SCALE2
 
@@ -777,9 +781,8 @@ class TetrisClock:
                     self.time_bitmap[px, py] = color
 
     def draw_second_bar(self, x_pos, seconds):
-        white = 3
         for i in range(seconds+1):
-            self.scnd_bitmap[x_pos+i, 0] = white
+            self.scnd_bitmap[x_pos+i, 0] = COLOR_WHITE
         
     def draw_ampm(self, ampm, x, y):
         """Draw AM or PM indicator in small text on the right side"""
@@ -810,7 +813,7 @@ class TetrisClock:
             (0, 4)
         ]
 
-        color = 3  # White for AM/PM
+        color = COLOR_WHITE  # White for AM/PM
 
         # Draw first letter (A or P)
         first_letter = letter_a if ampm == "AM" else letter_p
@@ -866,7 +869,7 @@ class TetrisClock:
 
         # Animation position - adjusted for the display
         x_pos = 2  # X position for 12-hour format
-        y_finish = 29  # Y finish position
+        y_finish = 31  # Y finish position
         ampm_x = 55  # X position for AM/PM (right side of display)
         ampm_y = 2   # Y position for AM/PM (top)
         current_ampm = ""
@@ -897,7 +900,7 @@ class TetrisClock:
 
             # Update time animation
             if not self.finished_time_animation:
-                self.clear_display()
+                self.clear_time_display()
                 self.finished_time_animation = self.draw_numbers_time(x_pos, y_finish, self.show_colon)
                 self.draw_second_bar(x_pos, current_second)
                 # Draw AM/PM indicator
@@ -927,8 +930,9 @@ class TetrisClock:
 
             # Update date animation
             if not self.finished_date_animation:
-                self.date_bitmap.fill(COLOR_BLACK)
-                self.finished_date_animation = self.draw_numbers_date(x_pos, y_finish)
+                self.clear_date_display()
+                self.finished_date_animation = self.draw_numbers_date(x_pos, y_finish-2)
+                self.display.refresh()
 
             # Daily WiFi reconnection to catch daylight saving time changes
             did_daily_reconnect = False
