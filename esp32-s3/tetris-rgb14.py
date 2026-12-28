@@ -261,20 +261,37 @@ class TetrisClock:
             print(f"[ERROR] Failed to initialize LED matrix: {e}")
             raise
 
-        # Create a bitmap for drawing
-        print("[DEBUG] Creating display bitmap...")
+        # Create bitmaps for drawing
+        print("[DEBUG] Creating display bitmap for time...")
         self.time_bitmap = displayio.Bitmap(BITMAP_WIDTH, BITMAP_HEIGHT, len(TETRIS_COLORS))
+        print("[DEBUG] Creating display bitmap for date...")
+        self.date_bitmap = displayio.Bitmap(BITMAP_WIDTH, BITMAP_HEIGHT, len(TETRIS_COLORS))
+        print("[DEBUG] Creating display bitmap for seconds...")
+        self.scnd_bitmap = displayio.Bitmap(BITMAP_WIDTH, 1, len(TETRIS_COLORS))
 
         # Create the palette
         self.palette = displayio.Palette(len(TETRIS_COLORS))
         for i, color in enumerate(TETRIS_COLORS):
             self.palette[i] = color
 
-        # Create a TileGrid and Group
-        self.grid = displayio.TileGrid(self.time_bitmap, pixel_shader=self.palette)
-        self.group = displayio.Group()
-        self.group.append(self.grid)
-        self.display.root_group = self.group
+        # Create TileGrids and Groups
+        self.main_group = displayio.Group()
+        self.time_grid = displayio.TileGrid(self.time_bitmap, pixel_shader=self.palette)
+        self.time_group = displayio.Group(x=0, y=0)
+        self.time_group.append(self.time_grid)
+        self.main_group.append(self.time_group)
+
+        self.date_grid = displayio.TileGrid(self.date_bitmap, pixel_shader=self.palette)
+        self.date_group = displayio.Group(x=0, y=32)
+        self.date_group.append(self.date_grid)
+        self.main_group.append(self.date_group)
+
+        self.scnd_grid = displayio.TileGrid(self.scnd_bitmap, pixel_shader=self.palette)
+        self.scnd_group = displayio.Group(x=0, y=31)
+        self.scnd_group.append(self.scnd_grid)
+        self.main_group.append(self.scnd_group)
+
+        self.display.root_group = self.main_group
         print("[DEBUG] Display setup complete!")
 
         # Get credentials and connect to WiFi
@@ -372,8 +389,10 @@ class TetrisClock:
             return False
 
     def clear_display(self):
-        """Clear the display bitmap"""
+        """Clear the display bitmaps"""
         self.time_bitmap.fill(COLOR_BLACK)
+        self.date_bitmap.fill(COLOR_BLACK)
+        self.scnd_bitmap.fill(COLOR_BLACK)
 
     def draw_block(self, x, y, color_index, scale=SCALE2):
         """Draw a scaled block at the specified position"""
@@ -555,7 +574,7 @@ class TetrisClock:
                 self.num_states[pos]['fallindex'] = 0
                 self.num_states[pos]['blockindex'] = 0
 
-    def draw_numbers(self, x, y_finish, display_colon=True):
+    def draw_numbers_time(self, x, y_finish, display_colon=True):
         """Draw the numbers with falling animation"""
         finished_animating = True
         y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
@@ -644,6 +663,11 @@ class TetrisClock:
                 if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
                     self.time_bitmap[px, py] = color
 
+    def draw_second_bar(self, x_pos, seconds):
+        white = 3
+        for i in range(seconds+1):
+            self.scnd_bitmap[x_pos+i, 0] = white
+        
     def draw_ampm(self, ampm, x, y):
         """Draw AM or PM indicator in small text on the right side"""
         if not ampm:
@@ -750,7 +774,8 @@ class TetrisClock:
             # Update animation
             if not self.finished_animating:
                 self.clear_display()
-                self.finished_animating = self.draw_numbers(x_pos, y_finish, self.show_colon)
+                self.finished_animating = self.draw_numbers_time(x_pos, y_finish, self.show_colon)
+                self.draw_second_bar(x_pos, current_second)
                 # Draw AM/PM indicator
                 if TWELVE_HOUR_FORMAT and current_ampm:
                     self.draw_ampm(current_ampm, ampm_x, ampm_y)
@@ -763,6 +788,7 @@ class TetrisClock:
                 if self.finished_animating:
                     y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
                     self.draw_colon(x_pos, y, self.show_colon)
+                    self.draw_second_bar(x_pos, current_second)
                     # Manual refresh
                     self.display.refresh()
                 last_second = current_second
