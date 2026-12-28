@@ -112,6 +112,7 @@ DISPLAY_HEIGHT = 64
 BITMAP_WIDTH = 64
 BITMAP_HEIGHT = 32
 SCALE2 = 2  # Scale factor for blocks (2 = 2x2 pixel blocks)
+SCALE1 = 1
 
 print(f"[DEBUG] Configuration loaded:")
 print(f"[DEBUG]   RGB_MATRIX_TYPE: {RGB_MATRIX_TYPE}")
@@ -292,6 +293,7 @@ class TetrisClock:
         self.main_group.append(self.scnd_group)
 
         self.display.root_group = self.main_group
+        self.show_date = 0
         print("[DEBUG] Display setup complete!")
 
         # Get credentials and connect to WiFi
@@ -311,20 +313,31 @@ class TetrisClock:
             print(f"[ERROR] WiFi connection failed: {e}")
             raise
 
-        # Animation state for each number position (up to 6 positions)
-        self.num_states = []
-        for _ in range(6):
-            self.num_states.append({
+        # Animation state for each number position (up to 10 positions)
+        self.size_of_time = 4
+        self.size_of_date = 10
+        self.time_states = []
+        for _ in range(self.size_of_time):
+            self.time_states.append({
+                'num_to_draw': -1,
+                'fallindex': 0,
+                'blockindex': 0,
+                'x_shift': 0
+            })
+        self.date_states = []
+        for _ in range(self.size_of_date):
+            self.date_states.append({
                 'num_to_draw': -1,
                 'fallindex': 0,
                 'blockindex': 0,
                 'x_shift': 0
             })
 
-        self.size_of_value = 4
+
         self.last_time = ""
         self.show_colon = True
-        self.finished_animating = True
+        self.finished_time_animation = True
+        self.finished_date_animation = True
 
         self.last_daily_reconnect_yday = -1  # Track last day of year we did daily reconnect
         # Initialize last_time_sync to current monotonic time to prevent immediate sync on startup
@@ -401,7 +414,10 @@ class TetrisClock:
                 px = x + dx
                 py = y + dy
                 if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                    self.time_bitmap[px, py] = color_index
+                    if self.show_date > 0:
+                        self.date_bitmap[px, py] = color_index
+                    else:
+                        self.time_bitmap[px, py] = color_index
 
     def draw_shape(self, blocktype, color_idx, x_pos, y_pos, num_rot, scale=SCALE2):
         """Draw a Tetris shape at the given position with rotation"""
@@ -554,12 +570,110 @@ class TetrisClock:
                 self.draw_block(x_pos + offset1, y_pos, color_idx, scale)
                 self.draw_block(x_pos + offset1, y_pos - offset1, color_idx, scale)
 
+    def set_date(self, date_str, force_refresh=False):
+        """Set the date to display with animation"""
+        for pos in range(len(date_str)):
+            char = date_str[pos]
+            if char.isdigit():
+                number = int(char)
+            else:
+                number = -1
+            if pos == 0:
+                was_dot = False
+                x_offset = 0
+            else:
+                if was_dot:
+                    x_offset += 3   # 2
+                else:
+                    x_offset += TETRIS_DISTANCE_BETWEEN_DIGITS * SCALE1
+            if number < 0:
+                was_dot = True
+            else:
+                was_dot = False   
+            #print(pos, char, x_offset)
+
+            # Only update if different or forced
+            if force_refresh or number != self.date_states[pos]['num_to_draw']:
+                self.date_states[pos]['num_to_draw'] = number
+                self.date_states[pos]['x_shift'] = x_offset
+                self.date_states[pos]['fallindex'] = 0
+                self.date_states[pos]['blockindex'] = 0
+
+    def draw_numbers_date(self, x, y_finish):
+        """Draw the numbers with falling animation"""
+        white = 3
+        finished_date_animation = True
+        y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE1)
+
+        for numpos in range(self.size_of_date):
+            state = self.date_states[numpos]
+            num = state['num_to_draw']
+            if num < 0 or num > 9:
+                # draw dot
+                x_off = state['x_shift']
+                self.date_bitmap[x + x_off, y_finish - 1] = white
+                continue
+
+            fall_data = NUMBERS[num]
+            num_blocks = len(fall_data)
+            state = self.date_states[numpos]
+
+            # Draw falling shape
+            if state['blockindex'] < num_blocks:
+                finished_date_animation = False
+                block = fall_data[state['blockindex']]
+                blocktype, color, bx, y_stop, num_rot = block
+
+                # Handle rotation animation
+                rotations = num_rot
+                if rotations == 1:
+                    if state['fallindex'] < y_stop // 2:
+                        rotations = 0
+                elif rotations == 2:
+                    if state['fallindex'] < y_stop // 3:
+                        rotations = 0
+                    elif state['fallindex'] < (y_stop * 2) // 3:
+                        rotations = 1
+                elif rotations == 3:
+                    if state['fallindex'] < y_stop // 4:
+                        rotations = 0
+                    elif state['fallindex'] < y_stop // 2:
+                        rotations = 1
+                    elif state['fallindex'] < (y_stop * 3) // 4:
+                        rotations = 2
+
+                # Draw the falling block
+                self.draw_shape(
+                    blocktype, color,
+                    x + (bx * SCALE1) + state['x_shift'],
+                    y + (state['fallindex'] * SCALE1) - SCALE1,
+                    rotations, SCALE1
+                )
+
+                state['fallindex'] += 1
+                if state['fallindex'] > y_stop:
+                    state['fallindex'] = 0
+                    state['blockindex'] += 1
+
+            # Draw already dropped shapes
+            if state['blockindex'] > 0:
+                for i in range(state['blockindex']):
+                    block = fall_data[i]
+                    blocktype, color, bx, y_stop, num_rot = block
+                    self.draw_shape(
+                        blocktype, color,
+                        x + (bx * SCALE1) + state['x_shift'],
+                        y + (y_stop * SCALE1) - SCALE1,
+                        num_rot, SCALE1
+                    )
+
+        return finished_date_animation
+
     def set_time(self, time_str, force_refresh=False):
         """Set the time to display with animation"""
         time_str = time_str.replace(":", "")
-        self.size_of_value = 4
 
-        for pos in range(4):
+        for pos in range(self.size_of_time):
             x_offset = pos * TETRIS_DISTANCE_BETWEEN_DIGITS * SCALE2
             if pos >= 2:
                 x_offset += 3 * SCALE2  # Extra space for colon
@@ -568,29 +682,29 @@ class TetrisClock:
             number = int(char) if char.isdigit() else -1
 
             # Only update if different or forced
-            if force_refresh or number != self.num_states[pos]['num_to_draw']:
-                self.num_states[pos]['num_to_draw'] = number
-                self.num_states[pos]['x_shift'] = x_offset
-                self.num_states[pos]['fallindex'] = 0
-                self.num_states[pos]['blockindex'] = 0
+            if force_refresh or number != self.time_states[pos]['num_to_draw']:
+                self.time_states[pos]['num_to_draw'] = number
+                self.time_states[pos]['x_shift'] = x_offset
+                self.time_states[pos]['fallindex'] = 0
+                self.time_states[pos]['blockindex'] = 0
 
     def draw_numbers_time(self, x, y_finish, display_colon=True):
         """Draw the numbers with falling animation"""
-        finished_animating = True
+        finished_time_animation = True
         y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
 
-        for numpos in range(self.size_of_value):
-            num = self.num_states[numpos]['num_to_draw']
+        for numpos in range(self.size_of_time):
+            num = self.time_states[numpos]['num_to_draw']
             if num < 0 or num > 9:
                 continue
 
             fall_data = NUMBERS[num]
             num_blocks = len(fall_data)
-            state = self.num_states[numpos]
+            state = self.time_states[numpos]
 
             # Draw falling shape
             if state['blockindex'] < num_blocks:
-                finished_animating = False
+                finished_time_animation = False
                 block = fall_data[state['blockindex']]
                 blocktype, color, bx, y_stop, num_rot = block
 
@@ -639,8 +753,7 @@ class TetrisClock:
 
         # Draw colon
         self.draw_colon(x, y, display_colon)
-
-        return finished_animating
+        return finished_time_animation
 
     def draw_colon(self, x, y, show=True):
         """Draw or hide the colon"""
@@ -730,6 +843,14 @@ class TetrisClock:
 
         return time_str, ampm
 
+    def get_date_string(self, day, month, year):
+        """Get the current time formatted for display"""
+        if TWELVE_HOUR_FORMAT:
+            date_str = f"{year:4d}.{month:02d}.{day:02d}"
+        else:
+            date_str = f"{day:02d}.{month:02d}.{year:4d}"
+        return date_str
+
     def run(self):
         """Main loop"""
         last_second = -1
@@ -755,26 +876,29 @@ class TetrisClock:
             current_time = OUR_TZ.utc_to_local(utc)
             current_second = current_time.tm_sec
             current_minute = current_time.tm_min
-            current_hour = current_time.tm_hour
-            current_mday = current_time.tm_mday
-            current_month = current_time.tm_mon
-            current_yday = current_time.tm_yday
+            current_hour   = current_time.tm_hour
+            current_mday   = current_time.tm_mday
+            current_month  = current_time.tm_mon
+            current_year   = current_time.tm_year
+            current_yday   = current_time.tm_yday
 
-            # Get formatted time
+            # Get formatted time and date
             time_str, ampm = self.get_time_string(current_hour, current_minute)
+            date_str = self.get_date_string(current_mday, current_month, current_year)
 
             # Check if minute changed
             if current_minute != last_minute:
                 print(f"[DEBUG] Updating display - Time: {time_str} {ampm}")
                 self.set_time(time_str, FORCE_REFRESH)
-                self.finished_animating = False
+                self.finished_time_animation = False
                 current_ampm = ampm
                 last_minute = current_minute
+                self.show_date = 0
 
-            # Update animation
-            if not self.finished_animating:
+            # Update time animation
+            if not self.finished_time_animation:
                 self.clear_display()
-                self.finished_animating = self.draw_numbers_time(x_pos, y_finish, self.show_colon)
+                self.finished_time_animation = self.draw_numbers_time(x_pos, y_finish, self.show_colon)
                 self.draw_second_bar(x_pos, current_second)
                 # Draw AM/PM indicator
                 if TWELVE_HOUR_FORMAT and current_ampm:
@@ -785,13 +909,26 @@ class TetrisClock:
             # Blink colon every second
             if current_second != last_second:
                 self.show_colon = not self.show_colon
-                if self.finished_animating:
+                if self.finished_time_animation:
                     y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
                     self.draw_colon(x_pos, y, self.show_colon)
                     self.draw_second_bar(x_pos, current_second)
                     # Manual refresh
                     self.display.refresh()
                 last_second = current_second
+
+            # Update date display at half past minute
+            if current_second == 30 and self.show_date == 0:
+                if self.finished_time_animation:
+                    print(f"[DEBUG] Updating display - Date: {date_str}")
+                    self.set_date(date_str, FORCE_REFRESH)
+                    self.finished_date_animation = False
+                    self.show_date += 1
+
+            # Update date animation
+            if not self.finished_date_animation:
+                self.date_bitmap.fill(COLOR_BLACK)
+                self.finished_date_animation = self.draw_numbers_date(x_pos, y_finish)
 
             # Daily WiFi reconnection to catch daylight saving time changes
             did_daily_reconnect = False
