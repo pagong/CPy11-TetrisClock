@@ -93,10 +93,10 @@ TWELVE_HOUR_FORMAT = get_bool_env("TWELVE_HOUR_FORMAT", False)
 FORCE_REFRESH = get_bool_env("FORCE_REFRESH", True)
 BRIGHTNESS = get_float_env("BRIGHTNESS", 0.3)
 TIME_SYNC_RETRIES = get_int_env("TIME_SYNC_RETRIES", 3)
-TIME_SYNC_RETRY_DELAY = get_int_env("TIME_SYNC_RETRY_DELAY", 5)
-TIME_SYNC_INTERVAL = get_int_env("TIME_SYNC_INTERVAL", 900)  # Default 15 minutes (900 seconds)
-DAILY_RECONNECT_HOUR = get_int_env("DAILY_RECONNECT_HOUR", 2)
-DAILY_RECONNECT_MINUTE = get_int_env("DAILY_RECONNECT_MINUTE", 1)
+TIME_SYNC_RETRY_DELAY = get_int_env("TIME_SYNC_RETRY_DELAY", 7)
+TIME_SYNC_INTERVAL = get_int_env("TIME_SYNC_INTERVAL", 975)  # Default 15 minutes (900 seconds)
+DAILY_RECONNECT_HOUR = get_int_env("DAILY_RECONNECT_HOUR", 0)
+DAILY_RECONNECT_MINUTE = get_int_env("DAILY_RECONNECT_MINUTE", 42)
 # string values
 RGB_MATRIX_TYPE = os.getenv("RGB_MATRIX_TYPE", "Adafruit-MPS3")
 TIME_ZONE = os.getenv("TZ", "Europe/Berlin")
@@ -131,7 +131,8 @@ print(f"[DEBUG]   DAILY_RECONNECT_MINUTE: {DAILY_RECONNECT_MINUTE}")
 TETRIS_COLORS = [
     0x800000,  # 0: Red (dimmed)
     0x008000,  # 1: Green (dimmed)
-    0x000080,  # 2: Blue (dimmed)
+#   0x000080,  # 2: Blue (dimmed)
+    0x002080,  # 2: Blue (dimmed)
     0x606060,  # 3: White (dimmed)
     0x808000,  # 4: Yellow (dimmed)
     0x008080,  # 5: Cyan (dimmed)
@@ -144,10 +145,6 @@ TETRIS_COLORS = [
 COLOR_BLACK = 8
 
 # Fall instructions for each digit
-# Format: (blocktype, color, x_pos, y_stop, num_rot)
-# Blocktype: 0=Square, 1=L, 2=J, 3=I, 4=S, 5=Z, 6=T, 7=Corner
-# Colors: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Magenta, 6=Cyan, 7=Orange
-
 # Original number patterns from TetrisNumbers.h
 # Format: (blocktype, color, x_pos, y_stop, num_rot)
 # Blocktype: 0=Square, 1=L, 2=J, 3=I, 4=S, 5=Z, 6=T, 7=Corner
@@ -266,7 +263,7 @@ class TetrisClock:
 
         # Create a bitmap for drawing
         print("[DEBUG] Creating display bitmap...")
-        self.bitmap = displayio.Bitmap(BITMAP_WIDTH, BITMAP_HEIGHT, len(TETRIS_COLORS))
+        self.time_bitmap = displayio.Bitmap(BITMAP_WIDTH, BITMAP_HEIGHT, len(TETRIS_COLORS))
 
         # Create the palette
         self.palette = displayio.Palette(len(TETRIS_COLORS))
@@ -274,7 +271,7 @@ class TetrisClock:
             self.palette[i] = color
 
         # Create a TileGrid and Group
-        self.grid = displayio.TileGrid(self.bitmap, pixel_shader=self.palette)
+        self.grid = displayio.TileGrid(self.time_bitmap, pixel_shader=self.palette)
         self.group = displayio.Group()
         self.group.append(self.grid)
         self.display.root_group = self.group
@@ -311,6 +308,7 @@ class TetrisClock:
         self.last_time = ""
         self.show_colon = True
         self.finished_animating = True
+
         self.last_daily_reconnect_yday = -1  # Track last day of year we did daily reconnect
         # Initialize last_time_sync to current monotonic time to prevent immediate sync on startup
         # The startup sync is done explicitly in run() method
@@ -375,9 +373,7 @@ class TetrisClock:
 
     def clear_display(self):
         """Clear the display bitmap"""
-        for x in range(BITMAP_WIDTH):
-            for y in range(BITMAP_HEIGHT):
-                self.bitmap[x, y] = COLOR_BLACK
+        self.time_bitmap.fill(COLOR_BLACK)
 
     def draw_block(self, x, y, color_index, scale=SCALE2):
         """Draw a scaled block at the specified position"""
@@ -386,7 +382,7 @@ class TetrisClock:
                 px = x + dx
                 py = y + dy
                 if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                    self.bitmap[px, py] = color_index
+                    self.time_bitmap[px, py] = color_index
 
     def draw_shape(self, blocktype, color_idx, x_pos, y_pos, num_rot, scale=SCALE2):
         """Draw a Tetris shape at the given position with rotation"""
@@ -639,14 +635,14 @@ class TetrisClock:
                 px = colon_x + dx
                 py = y + (8 * SCALE2) + dy
                 if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                    self.bitmap[px, py] = color
+                    self.time_bitmap[px, py] = color
         # Lower dot
         for dx in range(colon_size):
             for dy in range(colon_size):
                 px = colon_x + dx
                 py = y + (12 * SCALE2) + dy
                 if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                    self.bitmap[px, py] = color
+                    self.time_bitmap[px, py] = color
 
     def draw_ampm(self, ampm, x, y):
         """Draw AM or PM indicator in small text on the right side"""
@@ -685,7 +681,7 @@ class TetrisClock:
             px = x + dx
             py = y + dy
             if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                self.bitmap[px, py] = color
+                self.time_bitmap[px, py] = color
 
         # Draw M (offset by 4 pixels for A or 4 for P)
         m_offset = 4 if ampm == "AM" else 4
@@ -693,15 +689,10 @@ class TetrisClock:
             px = x + m_offset + dx
             py = y + dy
             if 0 <= px < BITMAP_WIDTH and 0 <= py < BITMAP_HEIGHT:
-                self.bitmap[px, py] = color
+                self.time_bitmap[px, py] = color
 
-    def get_current_time(self):
+    def get_time_string(self, hour, minute):
         """Get the current time formatted for display"""
-        utc = time.time()
-        current_time = OUR_TZ.utc_to_local(utc)
-        hour = current_time.tm_hour
-        minute = current_time.tm_min
-
         if TWELVE_HOUR_FORMAT:
             ampm = "AM" if hour < 12 else "PM"
             if hour == 0:
@@ -730,7 +721,7 @@ class TetrisClock:
 
         # Animation position - adjusted for the display
         x_pos = 2  # X position for 12-hour format
-        y_finish = 28  # Y finish position
+        y_finish = 29  # Y finish position
         ampm_x = 55  # X position for AM/PM (right side of display)
         ampm_y = 2   # Y position for AM/PM (top)
         current_ampm = ""
@@ -740,9 +731,13 @@ class TetrisClock:
             current_time = OUR_TZ.utc_to_local(utc)
             current_second = current_time.tm_sec
             current_minute = current_time.tm_min
+            current_hour = current_time.tm_hour
+            current_mday = current_time.tm_mday
+            current_month = current_time.tm_mon
+            current_yday = current_time.tm_yday
 
             # Get formatted time
-            time_str, ampm = self.get_current_time()
+            time_str, ampm = self.get_time_string(current_hour, current_minute)
 
             # Check if minute changed
             if current_minute != last_minute:
@@ -773,8 +768,6 @@ class TetrisClock:
                 last_second = current_second
 
             # Daily WiFi reconnection to catch daylight saving time changes
-            current_hour = current_time.tm_hour
-            current_yday = current_time.tm_yday
             did_daily_reconnect = False
             if (current_hour == DAILY_RECONNECT_HOUR and
                     current_minute == DAILY_RECONNECT_MINUTE and
