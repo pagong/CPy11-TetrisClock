@@ -127,8 +127,8 @@ print(f"[DEBUG]   DAILY_RECONNECT_HOUR: {DAILY_RECONNECT_HOUR}")
 print(f"[DEBUG]   DAILY_RECONNECT_MINUTE: {DAILY_RECONNECT_MINUTE}")
 
 # Tetris block colors - matching original library
-# Color index in fall instructions: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange, 8=White
-# Index 0 is Black (background) for our bitmap
+# Color index in fall instructions: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange
+# Index 0 is Black (background) for our bitmap, 8=White
 TETRIS_COLORS = [
     0x000000,  # 0: Black (background)
     0x800000,  # 1: Red (dimmed)
@@ -149,7 +149,7 @@ COLOR_WHITE = 8
 # Original number patterns from TetrisNumbers.h
 # Format: (blocktype, color, x_pos, y_stop, num_rot)
 # Blocktype: 0=Square, 1=L, 2=J, 3=I, 4=S, 5=Z, 6=T, 7=Corner
-# Colors: 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange, 8=White
+# Colors: 0=Black, 1=Red, 2=Green, 3=Blue, 4=Yellow, 5=Cyan, 6=Magenta, 7=Orange, 8=White
 
 NUM_0 = [
     (2, 5, 4, 16, 0), (4, 7, 2, 16, 1), (3, 4, 0, 16, 1), (6, 6, 1, 16, 1),
@@ -211,12 +211,6 @@ NUM_9 = [
 ]
 
 NUMBERS = [NUM_0, NUM_1, NUM_2, NUM_3, NUM_4, NUM_5, NUM_6, NUM_7, NUM_8, NUM_9]
-
-# AM/PM letters using simplified block patterns
-# Format: list of (x, y) coordinates for each block
-LETTER_A = [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2), (0, 3), (1, 3), (0, 4), (1, 4)]
-LETTER_P = [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (0, 3), (0, 4)]
-LETTER_M = [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 1), (2, 2), (3, 1), (4, 0), (4, 1), (4, 2), (4, 3), (4, 4)]
 
 # Distance between digits
 TETRIS_DISTANCE_BETWEEN_DIGITS = 7
@@ -303,12 +297,8 @@ class TetrisClock:
         ssid, password, self.timezone = get_credentials()
 
         # Initialize network
-        print("[DEBUG] Initializing network with NeoPixel status indicator...")
-        #self.network = Network(status_neopixel=board.NEOPIXEL, debug=True)
-
         print(f"[DEBUG] Connecting to WiFi network: {ssid}")
         try:
-            #self.network.connect()
             self.network = wifi.radio.connect(ssid, password)
             print("[DEBUG] WiFi connected successfully!")
         except Exception as e:
@@ -404,12 +394,12 @@ class TetrisClock:
             return False
 
     def clear_time_display(self):
-        """Clear the display bitmaps"""
+        """Clear the time display bitmaps"""
         self.time_bitmap.fill(COLOR_BLACK)
         self.scnd_bitmap.fill(COLOR_BLACK)
 
     def clear_date_display(self):
-        """Clear the display bitmaps"""
+        """Clear the date display bitmap"""
         self.date_bitmap.fill(COLOR_BLACK)
 
     def draw_block(self, x, y, color_index, scale=SCALE2):
@@ -620,7 +610,6 @@ class TetrisClock:
 
             fall_data = NUMBERS[num]
             num_blocks = len(fall_data)
-            state = self.date_states[numpos]
 
             # Draw falling shape
             if state['blockindex'] < num_blocks:
@@ -698,13 +687,13 @@ class TetrisClock:
         y = y_finish - (TETRIS_Y_DROP_DEFAULT * SCALE2)
 
         for numpos in range(self.size_of_time):
-            num = self.time_states[numpos]['num_to_draw']
+            state = self.time_states[numpos]
+            num = state['num_to_draw']
             if num < 0 or num > 9:
                 continue
 
             fall_data = NUMBERS[num]
             num_blocks = len(fall_data)
-            state = self.time_states[numpos]
 
             # Draw falling shape
             if state['blockindex'] < num_blocks:
@@ -781,6 +770,7 @@ class TetrisClock:
                     self.time_bitmap[px, py] = color
 
     def draw_second_bar(self, x_pos, seconds):
+        """Draw a white line growing from left to right"""
         for i in range(seconds+1):
             self.scnd_bitmap[x_pos+i, 0] = COLOR_WHITE
         
@@ -847,7 +837,7 @@ class TetrisClock:
         return time_str, ampm
 
     def get_date_string(self, day, month, year):
-        """Get the current time formatted for display"""
+        """Get the current date formatted for display"""
         if TWELVE_HOUR_FORMAT:
             date_str = f"{year:4d}.{month:02d}.{day:02d}"
         else:
@@ -977,3 +967,4 @@ if __name__ == "__main__":
         # Keep the error visible
         while True:
             time.sleep(1)
+
