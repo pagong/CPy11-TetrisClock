@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2023 Adafruit Industries
+#
+# SPDX-License-Identifier: MIT
+
+# WiFi and Settings Template for CircuitPython 8.x+
+# Copy this file to settings.toml and fill in your credentials
+# DO NOT commit settings.toml to version control!
+
+# WiFi credentials
+CIRCUITPY_WIFI_SSID = "YOUR_WIFI_SSID"
+CIRCUITPY_WIFI_PASSWORD = "YOUR_WIFI_PASSWORD"
+
+# Timezone setting (see: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
+#TIMEZONE = "America/New_York"
+TZ = "Europe/Berlin"
+POSIX_TZ = "CET-1CEST,M3.5.0/2,M10.5.0/3"
+
+# Optional: Adafruit IO credentials for time sync
+# Leave empty to use worldtimeapi.org instead
+AIO_USERNAME = ""
+AIO_KEY = ""
+
+# Select the type of your RGB Matrix Adapter:
+# - "Adafruit-MPS3"    for Adafruit MatrixPortal S3
+# - "SeenGreat-ES3-V1" for SeenGreat RGB Matrix Adapter (E) V1.x for ESP32-S3-DevKitC-1-N16 (without PSRAM !!)
+# - "SeenGreat-ES3-V2" for SeenGreat RGB Matrix Adapter (E) V2.x for ESP32-S3-DevKitC-1-N16R8 (with PSRAM)
+# - "SeenGreat-ES3-RGB-Matrix" for SeenGreat RGB-Matrix-HUB75-S3
+# - "WaveShare-ES3-RGB-Matrix" for WaveShare ESP32-S3-RGB-Matrix
+
+#RGB_MATRIX_TYPE = "Adafruit-MPS3"
+#RGB_MATRIX_TYPE = "SeenGreat-ES3-V1"
+#RGB_MATRIX_TYPE = "SeenGreat-ES3-V2"
+#RGB_MATRIX_TYPE = "SeenGreat-ES3-RGB-Matrix"
+RGB_MATRIX_TYPE = "WaveShare-ES3-RGB-Matrix"
+
+# Display settings
+TWELVE_HOUR_FORMAT = "false"   # Set to "false" for 24-hour format
+FORCE_REFRESH = "true"         # Animate all digits on each minute change
+BRIGHTNESS = "0.3"             # LED brightness (0.0 to 1.0) - lower values reduce intensity
+
+# Time sync settings
+NTP_SERVER = "de.pool.ntp.org"
+TIME_SYNC_RETRIES = "3"        # Number of retries for initial time sync
+TIME_SYNC_RETRY_DELAY = "7"    # Seconds to wait between retry attempts
+TIME_SYNC_INTERVAL = "975"     # Seconds between periodic time syncs (default: 975 = 16.25 minutes)
+DAILY_RECONNECT_HOUR = "0"     # Hour to reconnect WiFi daily (0-23) for daylight savings
+DAILY_RECONNECT_MINUTE = "42"  # Minute to reconnect WiFi daily (0-59)
+
